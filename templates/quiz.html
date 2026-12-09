@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Quiz - Kelime Defteri</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0; padding: 32px 24px; background: #0f1115; color: #e6e8ee;
+    }
+    .kapsayici { max-width: 680px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 4px; }
+    .alt { color: #8b93a7; font-size: 13px; margin-bottom: 22px; }
+    .kart {
+      background: #171a21; border: 1px solid #262b36; border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 10px;
+    }
+    .kart summary { cursor: pointer; list-style: none; display: flex;
+                    justify-content: space-between; align-items: center; }
+    .kart summary::-webkit-details-marker { display: none; }
+    .kelime { font-size: 16px; font-weight: 600; }
+    .ipucu { font-size: 11px; color: #6d7488; }
+    .cevap { margin-top: 10px; padding-top: 10px; border-top: 1px solid #232833;
+             font-size: 14px; color: #9fe0b5; }
+    .cevap span { color: #8b93a7; font-size: 12px; display: block; margin-top: 5px;
+                  font-style: italic; }
+    .rozet { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #1e2a44;
+             color: #7fa5ff; border: 1px solid #2b3a5c; }
+    a { color: #7fa5ff; }
+    .ust { display: flex; justify-content: space-between; align-items: center;
+           margin-bottom: 18px; }
+    .bos { color: #6d7488; font-size: 14px; text-align: center; padding: 40px 0; }
+  </style>
+</head>
+<body>
+<div class="kapsayici">
+  <div class="ust">
+    <div>
+      <h1>Quiz</h1>
+      <div class="alt">Önce kendin hatırlamaya çalış, sonra cevabı aç.</div>
+    </div>
+    <a href="/">&larr; Deftere dön</a>
+  </div>
+
+  {% for soru in sorular %}
+  <details class="kart">
+    <summary>
+      <span class="kelime">{{ soru.kelime }}</span>
+      <span class="rozet">{{ soru.seviye }}</span>
+    </summary>
+    <div class="cevap">
+      {{ soru.anlam }}
+      {% if soru.ornek %}<span>{{ soru.ornek }}</span>{% endif %}
+    </div>
+  </details>
+  {% else %}
+  <div class="bos">Defterde kelime yok. Önce birkaç kelime ekle.</div>
+  {% endfor %}
+</div>
+</body>
+</html>

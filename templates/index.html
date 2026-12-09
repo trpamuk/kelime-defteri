@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>Kelime Defteri</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0; padding: 32px 24px; background: #0f1115; color: #e6e8ee;
+    }
+    .kapsayici { max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .3px; }
+    .alt { color: #8b93a7; font-size: 13px; margin-bottom: 22px; }
+    .satir { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+    .kutu {
+      background: #171a21; border: 1px solid #262b36; border-radius: 10px;
+      padding: 16px; margin-bottom: 18px;
+    }
+    label { display: block; font-size: 11px; color: #8b93a7; margin-bottom: 5px;
+            text-transform: uppercase; letter-spacing: .5px; }
+    input, select {
+      background: #0f1115; border: 1px solid #2b3140; color: #e6e8ee;
+      border-radius: 7px; padding: 9px 11px; font-size: 14px; font-family: inherit;
+    }
+    input:focus, select:focus { outline: none; border-color: #4c7dff; }
+    button {
+      background: #4c7dff; color: #fff; border: 0; border-radius: 7px;
+      padding: 10px 16px; font-size: 14px; font-family: inherit; cursor: pointer;
+    }
+    button:hover { background: #3768e8; }
+    button.soluk { background: #232833; color: #cfd4e0; }
+    button.soluk:hover { background: #2c323f; }
+    button.cop { background: transparent; color: #ff6b6b; border: 1px solid #3a2530;
+                 padding: 5px 9px; font-size: 12px; }
+    button.cop:hover { background: #2a1a20; }
+    button.minik { background: #232833; color: #cfd4e0; padding: 5px 9px; font-size: 12px; }
+    button.minik:hover { background: #2c323f; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th {
+      text-align: left; font-size: 11px; color: #8b93a7; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .5px; padding: 10px 8px;
+      border-bottom: 1px solid #262b36;
+    }
+    td { padding: 11px 8px; border-bottom: 1px solid #1c2029; vertical-align: top; }
+    tr:last-child td { border-bottom: 0; }
+    .kelime { font-weight: 600; }
+    .ornek { color: #8b93a7; font-size: 12px; font-style: italic; margin-top: 3px; }
+    .rozet {
+      display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px;
+      background: #1e2a44; color: #7fa5ff; border: 1px solid #2b3a5c;
+    }
+    .bolum-baslik {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px;
+    }
+    .bolum-baslik h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px;
+                       color: #8b93a7; margin: 0; font-weight: 600; }
+    .mesaj { background: #16281c; border: 1px solid #24472f; color: #77d69b;
+             padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; }
+    .onizleme { background: #141d2e; border: 1px solid #24344f; border-radius: 10px;
+                padding: 16px; margin-bottom: 18px; }
+    .onizleme h3 { margin: 0 0 8px; font-size: 16px; }
+    .onizleme p { margin: 6px 0; font-size: 13px; color: #c3c9d6; }
+    .onizleme form { margin-top: 12px; }
+    .ozet { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .ozet-kutu {
+      background: #171a21; border: 1px solid #262b36; border-radius: 9px;
+      padding: 10px 16px; font-size: 13px; color: #8b93a7;
+    }
+    .ozet-kutu b { color: #e6e8ee; font-size: 16px; margin-left: 6px; }
+    .bos { color: #6d7488; font-size: 13px; padding: 22px 8px; text-align: center; }
+    a { color: #7fa5ff; }
+  </style>
+</head>
+<body>
+<div class="kapsayici">
+
+  <h1>Kelime Defteri</h1>
+  <div class="alt">İngilizce kelime takibi &middot; FastAPI + SQLite + Dictionary API</div>
+
+  {% if mesaj %}<div class="mesaj">{{ mesaj }}</div>{% endif %}
+
+  <div class="ozet">
+    <div class="ozet-kutu">Toplam kelime <b>{{ toplam }}</b></div>
+    {% for seviye, adet in dagilim.items() %}
+      <div class="ozet-kutu">{{ seviye }} <b>{{ adet }}</b></div>
+    {% endfor %}
+    <div class="ozet-kutu"><a href="/quiz">Quiz'e git &rarr;</a></div>
+    <div class="ozet-kutu"><a href="/docs">API dokümanı &rarr;</a></div>
+  </div>
+
+  <!-- Hafta 8: dış API'den anlam çekme -->
+  <div class="kutu">
+    <div class="bolum-baslik"><h2>Sözlükten anlam çek</h2></div>
+    <form class="satir" method="get" action="/">
+      <div style="flex:1; min-width:220px;">
+        <label>İngilizce kelime</label>
+        <input name="onizle" value="{{ aranan }}" placeholder="serendipity" required>
+      </div>
+      <button type="submit" class="soluk">Sözlükte ara</button>
+    </form>
+  </div>
+
+  {% if onizleme %}
+  <div class="onizleme">
+    <h3>{{ onizleme.kelime }} <span class="rozet">{{ onizleme.tur }}</span></h3>
+    {% if onizleme.telaffuz %}<p>Telaffuz: {{ onizleme.telaffuz }}</p>{% endif %}
+    <p>{{ onizleme.anlam }}</p>
+    {% if onizleme.ornek %}<p class="ornek">"{{ onizleme.ornek }}"</p>{% endif %}
+    <form method="post" action="/ekle">
+      <input type="hidden" name="kelime" value="{{ onizleme.kelime }}">
+      <input type="hidden" name="anlam" value="{{ onizleme.anlam }}">
+      <input type="hidden" name="ornek" value="{{ onizleme.ornek }}">
+      <div class="satir">
+        <div>
+          <label>Seviye</label>
+          <select name="seviye">
+            {% for seviye in seviyeler %}<option value="{{ seviye }}">{{ seviye }}</option>{% endfor %}
+          </select>
+        </div>
+        <button type="submit">Deftere ekle</button>
+      </div>
+    </form>
+  </div>
+  {% elif aranan %}
+  <div class="mesaj" style="background:#2a1a20; border-color:#3a2530; color:#ff9b9b;">
+    "{{ aranan }}" sözlükte bulunamadı (ya da internet yok). Elle ekleyebilirsin.
+  </div>
+  {% endif %}
+
+  <!-- Hafta 10: HTML formu -> /ekle -->
+  <div class="kutu">
+    <div class="bolum-baslik"><h2>Yeni kelime</h2></div>
+    <form class="satir" method="post" action="/ekle">
+      <div style="flex:1; min-width:150px;">
+        <label>Kelime</label>
+        <input name="kelime" placeholder="ubiquitous" required>
+      </div>
+      <div style="flex:1.4; min-width:180px;">
+        <label>Anlam (Türkçe)</label>
+        <input name="anlam" placeholder="her yerde olan" required>
+      </div>
+      <div>
+        <label>Seviye</label>
+        <select name="seviye">
+          {% for seviye in seviyeler %}<option value="{{ seviye }}" {% if seviye == 'B1' %}selected{% endif %}>{{ seviye }}</option>{% endfor %}
+        </select>
+      </div>
+      <div style="flex:1; min-width:170px;">
+        <label>Örnek cümle (opsiyonel)</label>
+        <input name="ornek" placeholder="Smartphones are ubiquitous.">
+      </div>
+      <button type="submit">Ekle</button>
+    </form>
+  </div>
+
+  <!-- Hafta 9: veritabanından liste + filtre -->
+  <div class="kutu">
+    <div class="bolum-baslik">
+      <h2>Kelimeler ({{ kelimeler|length }})</h2>
+      <form class="satir" method="get" action="/">
+        <input name="harf" value="{{ harf }}" placeholder="harf" maxlength="1" style="width:64px;">
+        <select name="seviye">
+          <option value="">tüm seviyeler</option>
+          {% for seviye in seviyeler %}
+            <option value="{{ seviye }}" {% if seviye == secilen_seviye %}selected{% endif %}>{{ seviye }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="soluk">Filtrele</button>
+        <a href="/disa-aktar" style="font-size:12px;">CSV</a>
+      </form>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width:34px;">#</th>
+          <th>Kelime</th>
+          <th>Anlam</th>
+          <th style="width:62px;">Seviye</th>
+          <th style="width:52px;">Puan</th>
+          <th style="width:130px;"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for kelime in kelimeler %}
+        <tr>
+          <td style="color:#6d7488;">{{ kelime.id }}</td>
+          <td>
+            <div class="kelime">{{ kelime.kelime }}</div>
+            {% if kelime.ornek %}<div class="ornek">{{ kelime.ornek }}</div>{% endif %}
+          </td>
+          <td>{{ kelime.anlam }}</td>
+          <td><span class="rozet">{{ kelime.seviye }}</span></td>
+          <td>{{ kelime.puan }}</td>
+          <td>
+            <form method="post" action="/puan/{{ kelime.id }}" style="display:inline;">
+              <button class="minik" type="submit" title="Puanı 1 artır">+1</button>
+            </form>
+            <form method="post" action="/sil/{{ kelime.id }}" style="display:inline;">
+              <button class="cop" type="submit" title="Sil">sil</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="bos">Defter boş. Yukarıdan ilk kelimeni ekle.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>
