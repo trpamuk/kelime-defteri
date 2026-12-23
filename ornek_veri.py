@@ -1,5 +1,5 @@
 # ornek_veri.py  ->  Hafta 3 (list/dict) + Hafta 9 (INSERT) tekrarı
-# Sunum öncesi defteri örnek kelimelerle doldurur.
+# Defteri örnek kelimelerle doldurur (ilk kurulumda boş görünmesin).
 # Çalıştırma:  python ornek_veri.py
 import modeller
 import db
