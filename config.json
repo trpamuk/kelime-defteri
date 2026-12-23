@@ -1,5 +1,6 @@
 {
   "seviyeler": ["A1", "A2", "B1", "B2", "C1", "C2"],
   "csv_yolu": "data/kelimeler.csv",
-  "uygulama_adi": "Kelime Defteri"
+  "uygulama_adi": "Kelime Defteri",
+  "ogrenme_esigi": 3
 }

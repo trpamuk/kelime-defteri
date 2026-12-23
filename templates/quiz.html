@@ -1,62 +1,358 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="utf-8">
-  <title>Quiz - Kelime Defteri</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      margin: 0; padding: 32px 24px; background: #0f1115; color: #e6e8ee;
-    }
-    .kapsayici { max-width: 680px; margin: 0 auto; }
-    h1 { font-size: 22px; margin: 0 0 4px; }
-    .alt { color: #8b93a7; font-size: 13px; margin-bottom: 22px; }
-    .kart {
-      background: #171a21; border: 1px solid #262b36; border-radius: 10px;
-      padding: 14px 16px; margin-bottom: 10px;
-    }
-    .kart summary { cursor: pointer; list-style: none; display: flex;
-                    justify-content: space-between; align-items: center; }
-    .kart summary::-webkit-details-marker { display: none; }
-    .kelime { font-size: 16px; font-weight: 600; }
-    .ipucu { font-size: 11px; color: #6d7488; }
-    .cevap { margin-top: 10px; padding-top: 10px; border-top: 1px solid #232833;
-             font-size: 14px; color: #9fe0b5; }
-    .cevap span { color: #8b93a7; font-size: 12px; display: block; margin-top: 5px;
-                  font-style: italic; }
-    .rozet { font-size: 11px; padding: 2px 8px; border-radius: 20px; background: #1e2a44;
-             color: #7fa5ff; border: 1px solid #2b3a5c; }
-    a { color: #7fa5ff; }
-    .ust { display: flex; justify-content: space-between; align-items: center;
-           margin-bottom: 18px; }
-    .bos { color: #6d7488; font-size: 14px; text-align: center; padding: 40px 0; }
-  </style>
-</head>
-<body>
-<div class="kapsayici">
-  <div class="ust">
+{% extends "base.html" %}
+{% set active_page = "quiz" %}
+
+{% block title %}Quiz Stüdyosu — Kelime Defteri{% endblock %}
+
+{% block content %}
+<div class="quiz-shell">
+  <div class="hero-row" style="margin-bottom:18px;">
     <div>
-      <h1>Quiz</h1>
-      <div class="alt">Önce kendin hatırlamaya çalış, sonra cevabı aç.</div>
+      <h1 class="hero-title">Quiz Stüdyosu</h1>
+      <p class="hero-sub">Kalıtım temelli <code>Kart</code> sınıfıyla etkileşimli Flaş Kart ve Yazarak Test.</p>
     </div>
-    <a href="/">&larr; Deftere dön</a>
+    <a href="/" class="btn btn-ghost btn-sm">← Deftere Dön</a>
   </div>
 
-  {% for soru in sorular %}
-  <details class="kart">
-    <summary>
-      <span class="kelime">{{ soru.kelime }}</span>
-      <span class="rozet">{{ soru.seviye }}</span>
-    </summary>
-    <div class="cevap">
-      {{ soru.anlam }}
-      {% if soru.ornek %}<span>{{ soru.ornek }}</span>{% endif %}
+  <!-- Mode & Filter Controls -->
+  <div class="quiz-controls">
+    <div class="mode-tabs">
+      <a href="/quiz?mod=kart&adet={{ adet }}{% if secilen_seviye %}&seviye={{ secilen_seviye }}{% endif %}"
+         class="mode-tab {% if mod == 'kart' %}active{% endif %}">Flaş Kart</a>
+      <a href="/quiz?mod=yazma&adet={{ adet }}{% if secilen_seviye %}&seviye={{ secilen_seviye }}{% endif %}"
+         class="mode-tab {% if mod == 'yazma' %}active{% endif %}">Yazarak Test</a>
     </div>
-  </details>
+
+    <form method="get" action="/quiz" class="quiz-filter-form">
+      <input type="hidden" name="mod" value="{{ mod }}">
+      <select class="select" name="seviye" style="width:130px; padding:7px 10px;" onchange="this.form.submit()">
+        <option value="">Tüm Seviyeler</option>
+        {% for s in seviyeler %}
+          <option value="{{ s }}" {% if secilen_seviye == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+      <select class="select" name="adet" style="width:110px; padding:7px 10px;" onchange="this.form.submit()">
+        <option value="5" {% if adet == 5 %}selected{% endif %}>5 Soru</option>
+        <option value="10" {% if adet == 10 %}selected{% endif %}>10 Soru</option>
+        <option value="50" {% if adet >= 20 %}selected{% endif %}>Tümü ({{ havuz_boyutu }})</option>
+      </select>
+    </form>
+  </div>
+
+  {% if not sorular %}
+    <div class="card empty-state">
+      <h3>Bu filtrede quiz yapılacak kelime yok</h3>
+      <p>Başka bir seviye seç veya defterine yeni kelimeler ekle.</p>
+      <a href="/" class="btn btn-primary btn-sm">Deftere Dön</a>
+    </div>
   {% else %}
-  <div class="bos">Defterde kelime yok. Önce birkaç kelime ekle.</div>
-  {% endfor %}
+    <!-- Progress -->
+    <div class="quiz-meta">
+      <span id="quizCounter">1 / {{ sorular|length }}</span>
+      <span>Bu tur doğru: <strong id="quizCorrect" style="color:#34d399;">0</strong> · Toplam: <strong id="quizSeen">0</strong></span>
+    </div>
+    <div class="progress-track quiz-progress">
+      <div class="progress-fill" id="quizProgress" style="width: 0%;"></div>
+    </div>
+
+    {% if mod == 'kart' %}
+      <!-- FLASHCARD MODE -->
+      <div id="quizStage">
+        <div class="flashcard-stage">
+          <div class="flashcard" id="flashcard" onclick="toggleFlip(event)">
+            <!-- Front -->
+            <div class="card-face card-front">
+              <div class="face-top">
+                <span class="lvl-badge lvl-B1" id="fcLevel">B1</span>
+                <button type="button" class="btn-icon audio" id="fcAudioFront" title="Sesli dinle" onclick="event.stopPropagation(); speakCurrent();">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+                </button>
+              </div>
+              <div class="face-center">
+                <h2 class="flash-word" id="fcWord">-</h2>
+                <div style="display:flex; justify-content:center; gap:8px; align-items:center;">
+                  <span class="pos-tag hidden" id="fcPos"></span>
+                  <span class="ipa hidden" id="fcIpa"></span>
+                </div>
+              </div>
+              <div class="face-bottom">
+                Cevabı görmek için karta tıkla veya <span class="kbd">Space</span> tuşuna bas
+              </div>
+            </div>
+
+            <!-- Back -->
+            <div class="card-face card-back">
+              <div class="face-top">
+                <span class="lvl-badge lvl-B1" id="fcLevelBack">B1</span>
+                <span class="ipa" id="fcScoreBack">Puan: 0</span>
+              </div>
+              <div class="face-center">
+                <div class="flash-meaning" id="fcMeaning">-</div>
+                <p class="flash-example" id="fcExample"></p>
+              </div>
+              <div class="face-bottom">
+                Bildin mi? Aşağıdan işaretle: <span class="kbd">←</span> Tekrar · <span class="kbd">→</span> Bildim (+1)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="quiz-actions">
+          <button type="button" class="btn btn-danger" onclick="gradeFlashcard(false)">← Tekrar Et</button>
+          <button type="button" class="btn btn-secondary" onclick="toggleFlip()">Kartı Çevir</button>
+          <button type="button" class="btn btn-success" onclick="gradeFlashcard(true)">Bildim (+1 puan) →</button>
+        </div>
+      </div>
+    {% else %}
+      <!-- WRITING TEST MODE -->
+      <div id="quizStage">
+        <div class="write-card">
+          <div class="face-top">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="lvl-badge lvl-B1" id="wrLevel">B1</span>
+              <span class="pos-tag hidden" id="wrPos"></span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="speakCurrent()">🔊 Dinle</button>
+          </div>
+
+          <div class="face-center" style="padding:26px 0 8px;">
+            <h2 class="flash-word" id="wrWord">-</h2>
+            <div class="ipa hidden" id="wrIpa"></div>
+            <div id="wrHintBox" class="hint-box hidden"></div>
+          </div>
+
+          <form id="writeForm" class="write-form">
+            <input id="writeInput" class="input" placeholder="Türkçe anlamını yaz (örn: titiz)..." autocomplete="off" required>
+            <button type="submit" class="btn btn-primary" id="writeSubmitBtn">Kontrol Et</button>
+          </form>
+
+          <div style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="showHint()">💡 İpucu Göster</button>
+            <span class="kpi-hint">Birden çok anlamlı kelimelerde tek bir anlamı yazman yeterli.</span>
+          </div>
+
+          <div id="writeFeedback" class="write-feedback hidden"></div>
+
+          <div style="margin-top:18px; display:flex; justify-content:flex-end;">
+            <button type="button" class="btn btn-secondary hidden" id="writeNextBtn" onclick="nextCard()">Sonraki Soru →</button>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- End Summary Card -->
+    <div id="quizSummary" class="card summary-card hidden">
+      <div class="section-title" style="justify-content:center;">Oturum Tamamlandı</div>
+      <div class="summary-score" id="sumPct">%0</div>
+      <p style="color:var(--text-secondary); margin:0 0 24px;" id="sumText">0 sorudan 0 tanesini doğru bildin.</p>
+      <div class="quiz-actions">
+        <a href="/quiz?mod={{ mod }}&adet={{ adet }}{% if secilen_seviye %}&seviye={{ secilen_seviye }}{% endif %}" class="btn btn-primary">Yeni Tur Başlat</a>
+        <a href="/" class="btn btn-secondary">Deftere Dön</a>
+      </div>
+    </div>
+  {% endif %}
 </div>
-</body>
-</html>
+{% endblock %}
+
+{% block scripts %}
+{% if sorular %}
+<script>
+  const SORULAR = {{ sorular|tojson }};
+  const MOD = {{ mod|tojson }};
+  let index = 0;
+  let correctCount = 0;
+  let seenCount = 0;
+  let answeredCurrent = false;
+
+  const counterEl = document.getElementById("quizCounter");
+  const correctEl = document.getElementById("quizCorrect");
+  const seenEl = document.getElementById("quizSeen");
+  const progressEl = document.getElementById("quizProgress");
+  const stageEl = document.getElementById("quizStage");
+  const summaryEl = document.getElementById("quizSummary");
+
+  function currentCard() {
+    return SORULAR[index];
+  }
+
+  function speakCurrent() {
+    if (index < SORULAR.length) speakWord(currentCard().kelime);
+  }
+
+  function updateProgress() {
+    counterEl.textContent = `${Math.min(index + 1, SORULAR.length)} / ${SORULAR.length}`;
+    correctEl.textContent = correctCount;
+    seenEl.textContent = seenCount;
+    const pct = Math.round((seenCount / SORULAR.length) * 100);
+    progressEl.style.width = `${pct}%`;
+  }
+
+  function showSummary() {
+    stageEl.classList.add("hidden");
+    summaryEl.classList.remove("hidden");
+    const pct = Math.round((correctCount / SORULAR.length) * 100);
+    document.getElementById("sumPct").textContent = `%${pct}`;
+    document.getElementById("sumText").textContent = `${SORULAR.length} sorudan ${correctCount} tanesini doğru bildin.`;
+    progressEl.style.width = "100%";
+  }
+
+  function renderCard() {
+    if (index >= SORULAR.length) {
+      showSummary();
+      return;
+    }
+    const c = currentCard();
+    answeredCurrent = false;
+    updateProgress();
+
+    if (MOD === "kart") {
+      document.getElementById("flashcard").classList.remove("flipped");
+      const lvl = document.getElementById("fcLevel");
+      const lvlB = document.getElementById("fcLevelBack");
+      lvl.textContent = c.seviye;
+      lvl.className = `lvl-badge lvl-${c.seviye}`;
+      lvlB.textContent = c.seviye;
+      lvlB.className = `lvl-badge lvl-${c.seviye}`;
+
+      document.getElementById("fcWord").textContent = c.kelime;
+      document.getElementById("fcMeaning").textContent = c.anlam;
+      document.getElementById("fcExample").textContent = c.ornek ? `"${c.ornek}"` : "";
+      document.getElementById("fcScoreBack").textContent = `Puan: ${c.puan} · ${c.durum}`;
+
+      const posEl = document.getElementById("fcPos");
+      posEl.textContent = c.tur || "";
+      posEl.classList.toggle("hidden", !c.tur);
+
+      const ipaEl = document.getElementById("fcIpa");
+      ipaEl.textContent = c.telaffuz || "";
+      ipaEl.classList.toggle("hidden", !c.telaffuz);
+    } else {
+      const lvl = document.getElementById("wrLevel");
+      lvl.textContent = c.seviye;
+      lvl.className = `lvl-badge lvl-${c.seviye}`;
+
+      document.getElementById("wrWord").textContent = c.kelime;
+      const posEl = document.getElementById("wrPos");
+      posEl.textContent = c.tur || "";
+      posEl.classList.toggle("hidden", !c.tur);
+
+      const ipaEl = document.getElementById("wrIpa");
+      ipaEl.textContent = c.telaffuz || "";
+      ipaEl.classList.toggle("hidden", !c.telaffuz);
+
+      document.getElementById("wrHintBox").classList.add("hidden");
+      document.getElementById("writeFeedback").classList.add("hidden");
+      document.getElementById("writeNextBtn").classList.add("hidden");
+
+      const inp = document.getElementById("writeInput");
+      inp.value = "";
+      inp.disabled = false;
+      document.getElementById("writeSubmitBtn").disabled = false;
+      setTimeout(() => inp.focus(), 40);
+    }
+  }
+
+  function toggleFlip() {
+    if (MOD !== "kart") return;
+    document.getElementById("flashcard").classList.toggle("flipped");
+  }
+
+  async function gradeFlashcard(isCorrect) {
+    if (index >= SORULAR.length) return;
+    const c = currentCard();
+    seenCount += 1;
+
+    if (isCorrect) {
+      correctCount += 1;
+      try {
+        const res = await fetch(`/api/kelimeler/${c.id}/puan`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ degisim: 1 }),
+        });
+        if (res.ok) {
+          const updated = await res.json();
+          showToast(`+${1} puan! '${c.kelime}' → ${updated.puan} (${updated.durum})`);
+        }
+      } catch {
+        showToast("Puan kaydedilemedi.", "hata");
+      }
+    }
+
+    index += 1;
+    renderCard();
+  }
+
+  function showHint() {
+    const c = currentCard();
+    const box = document.getElementById("wrHintBox");
+    box.textContent = `İpucu: ${c.ipucu}`;
+    box.classList.remove("hidden");
+  }
+
+  function nextCard() {
+    index += 1;
+    renderCard();
+  }
+
+  if (MOD === "kart") {
+    document.addEventListener("keydown", (e) => {
+      if (index >= SORULAR.length) return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        toggleFlip();
+      } else if (e.code === "ArrowRight") {
+        gradeFlashcard(true);
+      } else if (e.code === "ArrowLeft") {
+        gradeFlashcard(false);
+      }
+    });
+  } else {
+    document.getElementById("writeForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (answeredCurrent) {
+        nextCard();
+        return;
+      }
+      const c = currentCard();
+      const inp = document.getElementById("writeInput");
+      const val = inp.value.trim();
+      if (!val) return;
+
+      document.getElementById("writeSubmitBtn").disabled = true;
+      try {
+        const res = await fetch("/api/quiz/kontrol", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kelime_id: c.id, cevap: val }),
+        });
+        const data = await res.json();
+        answeredCurrent = true;
+        seenCount += 1;
+        inp.disabled = true;
+
+        const fb = document.getElementById("writeFeedback");
+        fb.classList.remove("hidden", "ok", "bad");
+        if (data.dogru) {
+          correctCount += 1;
+          fb.classList.add("ok");
+          fb.textContent = `Doğru! Beklenen: ${data.beklenen} · Yeni puan: ${data.yeni_puan} (${data.durum})`;
+        } else {
+          fb.classList.add("bad");
+          fb.textContent = `Olmadı. Doğru anlam: ${data.beklenen}`;
+        }
+        updateProgress();
+        const nextBtn = document.getElementById("writeNextBtn");
+        nextBtn.textContent = index === SORULAR.length - 1 ? "Sonucu Gör →" : "Sonraki Soru →";
+        nextBtn.classList.remove("hidden");
+        nextBtn.focus();
+      } catch {
+        showToast("Cevap kontrol edilemedi.", "hata");
+        document.getElementById("writeSubmitBtn").disabled = false;
+      }
+    });
+  }
+
+  renderCard();
+</script>
+{% endif %}
+{% endblock %}

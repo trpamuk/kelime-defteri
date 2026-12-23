@@ -4,10 +4,9 @@ import os
 import sys
 import unittest
 
-# Üst dizini import yoluna ekle (testler tests/ içinden çalışıyor)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from modeller import Kelime, Kart, temizle  # noqa: E402
+from modeller import GecersizKelimeHatasi, Kart, Kelime, temizle  # noqa: E402
 
 
 class TestTemizle(unittest.TestCase):
@@ -21,7 +20,7 @@ class TestTemizle(unittest.TestCase):
 
 
 class TestKelime(unittest.TestCase):
-    """Hafta 6-7: Kelime sınıfı"""
+    """Hafta 6-7: Kelime sınıfı ve domain doğrulaması"""
 
     def test_kelime_kucultulur(self):
         k = Kelime("Hello", "merhaba")
@@ -37,23 +36,61 @@ class TestKelime(unittest.TestCase):
     def test_farkli_kelime_esit_degil(self):
         self.assertNotEqual(Kelime("apple", "elma"), Kelime("pear", "armut"))
 
-    def test_puan_artir(self):
+    def test_puan_artir_ve_alt_sinir(self):
         k = Kelime("apple", "elma")
         k.puan_artir()
         k.puan_artir(2)
         self.assertEqual(k.puan, 3)
+        k.puan_artir(-10)
+        self.assertEqual(k.puan, 0)
+
+    def test_durum_hesaplama(self):
+        self.assertEqual(Kelime("apple", "elma", puan=0).durum, "Yeni")
+        self.assertEqual(Kelime("apple", "elma", puan=2).durum, "Çalışılıyor")
+        self.assertEqual(Kelime("apple", "elma", puan=3).durum, "Öğrenildi")
 
     def test_seviye_atla(self):
-        k = Kelime("apple", "elma", "B1")
+        k = Kelime("apple", "elma", "b1")
+        self.assertEqual(k.seviye, "B1")
         self.assertEqual(k.seviye_atla(), "B2")
 
     def test_seviye_son_sinirda_kalir(self):
         k = Kelime("apple", "elma", "C2")
         self.assertEqual(k.seviye_atla(), "C2")
 
+    def test_bos_kelime_hata_verir(self):
+        with self.assertRaises(GecersizKelimeHatasi):
+            Kelime("   ", "elma", "A1")
+
+    def test_bos_anlam_hata_verir(self):
+        with self.assertRaises(GecersizKelimeHatasi):
+            Kelime("apple", "   ", "A1")
+
+    def test_gecersiz_seviye_hata_verir(self):
+        with self.assertRaises(GecersizKelimeHatasi):
+            Kelime("apple", "elma", "Z99")
+
+    def test_kayittan_olustur_ve_sozluge_cevir(self):
+        satir = {
+            "id": 7,
+            "kelime": "Candid",
+            "anlam": "samimi",
+            "seviye": "B2",
+            "puan": 3,
+            "ornek": "A candid answer.",
+            "tur": "adjective",
+            "telaffuz": "/ˈkændɪd/",
+        }
+        k = Kelime.kayittan_olustur(satir)
+        d = k.sozluge_cevir()
+        self.assertEqual(d["id"], 7)
+        self.assertEqual(d["kelime"], "candid")
+        self.assertEqual(d["durum"], "Öğrenildi")
+        self.assertEqual(d["tur"], "adjective")
+
 
 class TestKart(unittest.TestCase):
-    """Hafta 6: kalıtım + Hafta 7: test"""
+    """Hafta 6: kalıtım + Hafta 3: set ile cevap kontrolü + ipucu"""
 
     def test_kart_kelimenin_alt_sinifi(self):
         kart = Kart("apple", "elma")
@@ -63,6 +100,12 @@ class TestKart(unittest.TestCase):
         kart = Kart("apple", "elma")
         self.assertTrue(kart.cevapla("ELMA"))
         self.assertEqual(kart.puan, 1)
+
+    def test_coklu_anlam_kabul_edilir(self):
+        kart = Kart("resilient", "dayanıklı, çabuk toparlanan", "B2")
+        self.assertIn("dayanıklı", kart.kabul_edilen_cevaplar())
+        self.assertTrue(kart.cevapla("dayanıklı"))
+        self.assertTrue(kart.cevapla("çabuk toparlanan"))
 
     def test_yanlis_cevap_puan_vermez(self):
         kart = Kart("apple", "elma")
@@ -75,6 +118,10 @@ class TestKart(unittest.TestCase):
         kart.cevapla("armut")
         self.assertEqual(kart.deneme, 2)
         self.assertEqual(kart.dogru, 1)
+
+    def test_ipucu_maskeler(self):
+        kart = Kart("ubiquitous", "her yerde olan", "C1")
+        self.assertEqual(kart.ipucu(), "h** y**** o***")
 
 
 if __name__ == "__main__":
