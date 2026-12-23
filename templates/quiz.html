@@ -18,7 +18,7 @@
 
     <form method="get" action="/quiz" class="quiz-filters">
       <input type="hidden" name="mod" value="{{ mod }}">
-      <select class="select" name="seviye" style="width:120px; height:32px;" onchange="this.form.submit()">
+      <select class="select" name="seviye" style="width:138px; height:32px;" onchange="this.form.submit()">
         <option value="">Tüm seviyeler</option>
         {% for s in seviyeler %}
           <option value="{{ s }}" {% if secilen_seviye == s %}selected{% endif %}>{{ s }}</option>
