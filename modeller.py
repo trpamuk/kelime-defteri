@@ -19,6 +19,12 @@ def temizle(metin: str) -> str:
     return " ".join(str(metin).strip().lower().split())
 
 
+def turkce_temizle(metin: str) -> str:
+    """Türkçe büyük/küçük harf (İ/i, I/ı) duyarlı temizleme."""
+    metin = str(metin).replace("İ", "i").replace("I", "ı").replace("\u0307", "")
+    return temizle(metin)
+
+
 class Kelime:
     """Tek bir kelime kaydı. (Hafta 6: sınıf, __init__, property, metot)"""
 
@@ -141,9 +147,9 @@ class Kart(Kelime):
 
     def kabul_edilen_cevaplar(self) -> set[str]:
         """Hafta 3: set ile virgül/noktalı virgül/eğik çizgi ayrımlı alternatifleri tutar."""
-        alternatifler = {temizle(self.anlam)}
+        alternatifler = {turkce_temizle(self.anlam)}
         for parca in re.split(r"[,;/]", self.anlam):
-            temiz = temizle(parca)
+            temiz = turkce_temizle(parca)
             if temiz:
                 alternatifler.add(temiz)
         return alternatifler
@@ -151,7 +157,7 @@ class Kart(Kelime):
     def cevapla(self, cevap: str) -> bool:
         """Kullanıcının yazdığı cevap doğru mu? (Hafta 2 + 3: set üyeliği)"""
         self.deneme += 1
-        bilindi = temizle(cevap) in self.kabul_edilen_cevaplar()
+        bilindi = turkce_temizle(cevap) in self.kabul_edilen_cevaplar()
         if bilindi:
             self.dogru += 1
             self.puan_artir()

@@ -106,6 +106,12 @@ class TestKart(unittest.TestCase):
         self.assertIn("dayanıklı", kart.kabul_edilen_cevaplar())
         self.assertTrue(kart.cevapla("dayanıklı"))
         self.assertTrue(kart.cevapla("çabuk toparlanan"))
+        self.assertTrue(kart.cevapla("DAYANIKLI"))
+
+    def test_turkce_buyuk_i_eslesir(self):
+        kart = Kart("reluctant", "isteksiz, gönülsüz", "B1")
+        self.assertTrue(kart.cevapla("İSTEKSİZ"))
+        self.assertTrue(kart.cevapla("İsteksiz"))
 
     def test_yanlis_cevap_puan_vermez(self):
         kart = Kart("apple", "elma")

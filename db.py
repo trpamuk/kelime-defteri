@@ -134,7 +134,8 @@ def kelimeleri_getir(
         kosullar.append("seviye = ?")
         degerler.append(seviye.strip().upper())
     if arama:
-        kalip = f"%{arama.strip().lower()}%"
+        temiz_arama = arama.strip().replace("İ", "i").lower().replace("\u0307", "")
+        kalip = f"%{temiz_arama}%"
         kosullar.append(
             "(LOWER(kelime) LIKE ? OR LOWER(anlam) LIKE ? OR LOWER(ornek) LIKE ?)"
         )

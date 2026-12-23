@@ -91,18 +91,15 @@ def ana_sayfa(
     seviye: str | None = None,
     arama: str | None = None,
     sirala: str = "yeni",
-    onizle: str | None = None,
     mesaj: str | None = None,
     mesaj_tur: str = "basari",
 ):
-    """Ana sayfa: KPI özetleri, sözlük arama, filtreleme ve kelime tablosu."""
+    """Ana sayfa: özet, sözlük arama, filtreleme ve kelime tablosu."""
     if sirala not in db.SIRALAMA_SECENEKLERI:
         sirala = "yeni"
 
     ham_kelimeler = db.kelimeleri_getir(harf=harf, seviye=seviye, arama=arama, sirala=sirala)
     kelimeler = [_durum_ekle(k) for k in ham_kelimeler]
-
-    onizleme = sozluk.tanim_getir(onizle) if onizle else None
     istatistik = db.istatistikler(OGRENME_ESIGI)
 
     return sablonlar.TemplateResponse(
@@ -117,8 +114,6 @@ def ana_sayfa(
             "secilen_seviye": (seviye or "").upper(),
             "arama": arama or "",
             "sirala": sirala,
-            "onizleme": onizleme,
-            "aranan": onizle or "",
             "mesaj": mesaj,
             "mesaj_tur": mesaj_tur,
         },
@@ -183,17 +178,6 @@ def kelime_sil_form(kelime_id: int):
     if not db.kelime_sil(kelime_id):
         return _yonlendir("Silinecek kelime bulunamadı.", tur="hata")
     return _yonlendir("Kelime silindi.")
-
-
-@app.post("/puan/{kelime_id}")
-def puan_artir_form(kelime_id: int, degisim: int = Form(1)):
-    """Form tabanlı puan güncelleme (JS kapalıyken de çalışsın diye)."""
-    if degisim == 0 or abs(degisim) > 10:
-        return _yonlendir("Geçersiz puan değişimi.", tur="hata")
-    guncel = db.puan_ekle(kelime_id, degisim)
-    if guncel is None:
-        raise HTTPException(status_code=404, detail="Kelime bulunamadı")
-    return _yonlendir(f"'{guncel['kelime']}' puanı: {guncel['puan']}")
 
 
 @app.get("/quiz", response_class=HTMLResponse)

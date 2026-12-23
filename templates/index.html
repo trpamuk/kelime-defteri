@@ -1,206 +1,85 @@
 {% extends "base.html" %}
 {% set active_page = "defter" %}
 
-{% block title %}Kelime Defteri — İngilizce Kelime Takibi{% endblock %}
-
 {% block nav_cta %}
-  <button type="button" class="btn btn-primary btn-sm" id="openAddModalBtn">
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-    </svg>
-    Yeni Kelime
-  </button>
+  <button type="button" class="btn btn-primary btn-sm" id="openAddModalBtn">+ Ekle</button>
 {% endblock %}
 
 {% block content %}
-  <!-- Hero -->
-  <div class="hero-row">
-    <div>
-      <h1 class="hero-title">Kelime Defterin</h1>
-      <p class="hero-sub">Sözlükten anlam çek, seviyene göre düzenle, Flaş Kart ve Yazarak Test ile pekiştir.</p>
+<div class="stack">
+  <!-- Summary & Level Filter Strip -->
+  <div class="summary-bar">
+    <div class="summary-stats">
+      <span><strong id="kpiToplam">{{ istatistik.toplam }}</strong> kelime</span>
+      <span class="sep">·</span>
+      <span><strong id="kpiOgrenilen">{{ istatistik.ogrenilen }}</strong> öğrenildi <span id="kpiYuzde">(%{{ istatistik.ogrenme_yuzdesi }})</span></span>
+      <div class="mini-progress" aria-hidden="true">
+        <div class="mini-progress-fill" id="kpiProgress" style="width: {{ istatistik.ogrenme_yuzdesi }}%;"></div>
+      </div>
+      <span class="sep">·</span>
+      <span><strong id="kpiToplamPuan">{{ istatistik.toplam_puan }}</strong> puan</span>
     </div>
-    <a href="/quiz" class="btn btn-secondary">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="5 3 19 12 5 21 5 3"/>
-      </svg>
-      Quize Başla
-    </a>
+
+    <div class="level-filters">
+      <a href="/?{% if harf %}harf={{ harf }}&{% endif %}{% if arama %}arama={{ arama|urlencode }}&{% endif %}sirala={{ sirala }}"
+         class="pill {% if not secilen_seviye %}active{% endif %}">Tümü</a>
+      {% for s in seviyeler %}
+        {% set adet = istatistik.dagilim.get(s, 0) %}
+        <a href="/?seviye={{ s }}{% if harf %}&harf={{ harf }}{% endif %}{% if arama %}&arama={{ arama|urlencode }}{% endif %}&sirala={{ sirala }}"
+           class="pill {% if secilen_seviye == s %}active{% endif %}">
+          {{ s }}<span class="pill-count">{{ adet }}</span>
+        </a>
+      {% endfor %}
+    </div>
   </div>
 
-  <!-- Bento KPI Cards -->
-  <section class="kpi-grid" aria-label="Özet istatistikler">
-    <div class="kpi-card">
-      <div class="kpi-label">
-        <span>Toplam Kelime</span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
-      </div>
-      <div class="kpi-value" id="kpiToplam">{{ istatistik.toplam }}</div>
-      <div class="kpi-hint">
-        <span id="kpiYeni">{{ istatistik.yeni }}</span> yeni ·
-        <span id="kpiCalisiliyor">{{ istatistik.calisiliyor }}</span> çalışılıyor
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-label">
-        <span>Öğrenilen Kelime</span>
-        <span class="ipa" id="kpiYuzde">%{{ istatistik.ogrenme_yuzdesi }}</span>
-      </div>
-      <div class="kpi-value">
-        <span id="kpiOgrenilen">{{ istatistik.ogrenilen }}</span>
-        <span class="kpi-hint" style="font-size:13px; font-weight:500;">({{ ogrenme_esigi }}+ puan)</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" id="kpiProgress" style="width: {{ istatistik.ogrenme_yuzdesi }}%;"></div>
-      </div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-label">
-        <span>Toplam Puan</span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-      </div>
-      <div class="kpi-value" id="kpiToplamPuan">{{ istatistik.toplam_puan }}</div>
-      <div class="kpi-hint">Kelime başı ort. <span id="kpiOrtalama">{{ istatistik.ortalama_puan }}</span> puan</div>
-    </div>
-
-    <div class="kpi-card">
-      <div class="kpi-label">
-        <span>Seviye Dağılımı</span>
-        <span class="kpi-hint" style="font-size:11px;">Filtrelemek için tıkla</span>
-      </div>
-      <div class="dist-pills">
-        {% for s in seviyeler %}
-          {% set adet = istatistik.dagilim.get(s, 0) %}
-          <a href="/?seviye={{ s }}" class="dist-pill" title="{{ s }} seviyesini göster">
-            <span class="lvl-badge lvl-{{ s }}" style="padding:1px 6px; font-size:10px;">{{ s }}</span>
-            <strong>{{ adet }}</strong>
-          </a>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-  <!-- Dictionary Lookup Panel -->
-  <section class="card lookup-card">
-    <div class="section-header" style="margin-bottom:10px;">
-      <h2 class="section-title">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#818cf8" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        Sözlükten Anlam Çek
-      </h2>
-      <span class="kpi-hint">Free Dictionary API · telaffuz, ses ve eş anlamlılar</span>
-    </div>
-
-    <form id="lookupForm" class="lookup-form" method="get" action="/">
+  <!-- Dictionary Lookup -->
+  <section class="panel lookup-bar">
+    <form id="lookupForm" class="lookup-form">
       <div class="search-wrap">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="lookupInput" class="input" name="onizle" value="{{ aranan }}" placeholder="Örn: serendipity, lucid, ephemeral..." autocomplete="off" required>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="lookupInput" class="input" placeholder="Sözlükte ara (ör. serendipity)..." autocomplete="off" required>
       </div>
-      <button type="submit" class="btn btn-primary" id="lookupBtn">
-        <span id="lookupBtnText">Sözlükte Ara</span>
-      </button>
+      <button type="submit" class="btn btn-secondary" id="lookupBtn">Ara</button>
     </form>
-
-    <!-- Dinamik AJAX veya SSR sonucu -->
-    <div id="lookupResultBox">
-      {% if onizleme %}
-        <div class="lookup-result">
-          <div class="lookup-head">
-            <div class="lookup-word-group">
-              <span class="lookup-word">{{ onizleme.kelime }}</span>
-              {% if onizleme.tur %}<span class="pos-tag">{{ onizleme.tur }}</span>{% endif %}
-              {% if onizleme.telaffuz %}<span class="ipa">{{ onizleme.telaffuz }}</span>{% endif %}
-            </div>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="speakWord('{{ onizleme.kelime|e }}', '{{ onizleme.ses_url|default('', true)|e }}')">
-              🔊 Dinle
-            </button>
-          </div>
-          <p style="margin:0 0 8px; color:var(--text-secondary); font-size:13.5px;">{{ onizleme.anlam }}</p>
-          {% if onizleme.ornek %}<div class="lookup-example">"{{ onizleme.ornek }}"</div>{% endif %}
-          {% if onizleme.es_anlamlilar %}
-            <div class="syn-list">
-              {% for syn in onizleme.es_anlamlilar %}
-                <span class="syn-chip">{{ syn }}</span>
-              {% endfor %}
-            </div>
-          {% endif %}
-
-          <form method="post" action="/ekle" class="lookup-save-grid">
-            <input type="hidden" name="kelime" value="{{ onizleme.kelime }}">
-            <input type="hidden" name="ornek" value="{{ onizleme.ornek }}">
-            <input type="hidden" name="tur" value="{{ onizleme.tur }}">
-            <input type="hidden" name="telaffuz" value="{{ onizleme.telaffuz }}">
-            <div class="field">
-              <label>Kaydedilecek Anlam (düzenleyip Türkçeye çevirebilirsin)</label>
-              <input class="input" name="anlam" value="{{ onizleme.anlam }}" required>
-            </div>
-            <div class="field">
-              <label>Seviye</label>
-              <select class="select" name="seviye">
-                {% for s in seviyeler %}<option value="{{ s }}" {% if s == 'B2' %}selected{% endif %}>{{ s }}</option>{% endfor %}
-              </select>
-            </div>
-            <button type="submit" class="btn btn-success">Deftere Kaydet</button>
-          </form>
-        </div>
-      {% elif aranan %}
-        <div class="lookup-error">
-          "{{ aranan }}" sözlükte bulunamadı (veya internet bağlantısı yok). Sağ üstten <strong>Yeni Kelime</strong> ile elle ekleyebilirsin.
-        </div>
-      {% endif %}
-    </div>
+    <div id="lookupResultBox"></div>
   </section>
 
-  <!-- Filters + Word List -->
-  <section class="card">
+  <!-- Word List -->
+  <section class="panel">
     <div class="toolbar">
-      <form method="get" action="/" class="toolbar-top">
+      <form method="get" action="/" class="toolbar-row">
         {% if secilen_seviye %}<input type="hidden" name="seviye" value="{{ secilen_seviye }}">{% endif %}
         {% if harf %}<input type="hidden" name="harf" value="{{ harf }}">{% endif %}
 
         <div class="search-wrap">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input class="input" name="arama" value="{{ arama }}" placeholder="Kelime, anlam veya örnek ara...">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="input" name="arama" value="{{ arama }}" placeholder="Defterde ara...">
         </div>
 
-        <select class="select" name="sirala" style="width:175px;" onchange="this.form.submit()">
-          <option value="yeni" {% if sirala == 'yeni' %}selected{% endif %}>Sırala: En Yeni</option>
-          <option value="alfabetik" {% if sirala == 'alfabetik' %}selected{% endif %}>Sırala: A → Z</option>
-          <option value="puan_az" {% if sirala == 'puan_az' %}selected{% endif %}>Sırala: En Az Çalışılan</option>
-          <option value="puan_cok" {% if sirala == 'puan_cok' %}selected{% endif %}>Sırala: En Yüksek Puan</option>
+        <select class="select" name="sirala" style="width:140px;" onchange="this.form.submit()">
+          <option value="yeni" {% if sirala == 'yeni' %}selected{% endif %}>En yeni</option>
+          <option value="alfabetik" {% if sirala == 'alfabetik' %}selected{% endif %}>A → Z</option>
+          <option value="puan_az" {% if sirala == 'puan_az' %}selected{% endif %}>En az puan</option>
+          <option value="puan_cok" {% if sirala == 'puan_cok' %}selected{% endif %}>En çok puan</option>
         </select>
 
-        <button type="submit" class="btn btn-secondary btn-sm">Uygula</button>
+        <button type="submit" class="btn btn-outline btn-sm">Filtrele</button>
 
         {% if harf or secilen_seviye or arama or sirala != 'yeni' %}
-          <a href="/" class="btn btn-ghost btn-sm">Filtreleri Temizle</a>
+          <a href="/" class="btn btn-ghost btn-sm">Temizle</a>
         {% endif %}
 
-        <span style="margin-left:auto; font-size:12.5px; color:var(--text-muted); font-weight:600;">
-          {{ kelimeler|length }} kayıt gösteriliyor
-        </span>
+        <span class="toolbar-meta">{{ kelimeler|length }} kayıt</span>
       </form>
 
-      <!-- CEFR Pills -->
-      <div class="filter-pills">
-        <span class="alpha-label">Seviye:</span>
-        <a href="/?{% if harf %}harf={{ harf }}&{% endif %}{% if arama %}arama={{ arama|urlencode }}&{% endif %}sirala={{ sirala }}"
-           class="chip {% if not secilen_seviye %}active{% endif %}">Tümü</a>
-        {% for s in seviyeler %}
-          <a href="/?seviye={{ s }}{% if harf %}&harf={{ harf }}{% endif %}{% if arama %}&arama={{ arama|urlencode }}{% endif %}&sirala={{ sirala }}"
-             class="chip {% if secilen_seviye == s %}active{% endif %}">{{ s }}</a>
-        {% endfor %}
-      </div>
-
-      <!-- Alphabet Chips (Python set'ten geliyor) -->
       {% if istatistik.harfler %}
-      <div class="alpha-bar">
-        <span class="alpha-label">Baş Harf:</span>
+      <div class="alpha-row">
         <a href="/?{% if secilen_seviye %}seviye={{ secilen_seviye }}&{% endif %}{% if arama %}arama={{ arama|urlencode }}&{% endif %}sirala={{ sirala }}"
-           class="chip alpha-chip {% if not harf %}active{% endif %}">*</a>
+           class="alpha-link {% if not harf %}active{% endif %}">*</a>
         {% for h in istatistik.harfler %}
           <a href="/?harf={{ h }}{% if secilen_seviye %}&seviye={{ secilen_seviye }}{% endif %}{% if arama %}&arama={{ arama|urlencode }}{% endif %}&sirala={{ sirala }}"
-             class="chip alpha-chip {% if harf == h %}active{% endif %}">{{ h }}</a>
+             class="alpha-link {% if harf == h %}active{% endif %}">{{ h }}</a>
         {% endfor %}
       </div>
       {% endif %}
@@ -211,11 +90,11 @@
         <thead>
           <tr>
             <th>Kelime</th>
-            <th>Türkçe Anlam</th>
-            <th style="width:82px;">Seviye</th>
-            <th style="width:130px;">Durum</th>
-            <th style="width:118px;">Puan</th>
-            <th style="width:110px; text-align:right;">İşlemler</th>
+            <th>Anlam</th>
+            <th style="width:72px;">Seviye</th>
+            <th style="width:118px;">Durum</th>
+            <th style="width:102px;">Puan</th>
+            <th style="width:74px;"></th>
           </tr>
         </thead>
         <tbody>
@@ -224,59 +103,45 @@
             <tr data-id="{{ k.id }}">
               <td>
                 <div class="word-cell">
-                  <button type="button" class="btn-icon audio" title="Sesli telaffuz" onclick="speakWord('{{ k.kelime|e }}')">
+                  <button type="button" class="btn-icon" title="Dinle" data-word="{{ k.kelime }}" onclick="speakWord(this.dataset.word)">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                     </svg>
                   </button>
                   <div>
-                    <div class="word-title-line">
+                    <div class="word-head">
                       <span class="word-name">{{ k.kelime }}</span>
-                      {% if k.tur %}<span class="pos-tag">{{ k.tur }}</span>{% endif %}
+                      {% if k.tur %}<span class="pos">{{ k.tur }}</span>{% endif %}
                       {% if k.telaffuz %}<span class="ipa">{{ k.telaffuz }}</span>{% endif %}
                     </div>
-                    {% if k.ornek %}<div class="word-example">"{{ k.ornek }}"</div>{% endif %}
+                    {% if k.ornek %}<div class="word-example">{{ k.ornek }}</div>{% endif %}
                   </div>
                 </div>
               </td>
+              <td><span class="word-meaning">{{ k.anlam }}</span></td>
+              <td><span class="lvl lvl-{{ k.seviye }}">{{ k.seviye }}</span></td>
               <td>
-                <span class="word-meaning">{{ k.anlam }}</span>
-              </td>
-              <td>
-                <span class="lvl-badge lvl-{{ k.seviye }}">{{ k.seviye }}</span>
-              </td>
-              <td>
-                <span class="status-pill status-{{ d_cls }}" data-status-pill="{{ k.id }}">
-                  <span class="status-dots" aria-hidden="true">
-                    <span class="status-dot {% if k.puan >= 1 %}on{% endif %}"></span>
-                    <span class="status-dot {% if k.puan >= 2 %}on{% endif %}"></span>
-                    <span class="status-dot {% if k.puan >= ogrenme_esigi %}on{% endif %}"></span>
-                  </span>
+                <span class="status status-{{ d_cls }}" data-status-pill="{{ k.id }}">
+                  <span class="dot"></span>
                   <span data-status-text="{{ k.id }}">{{ k.durum }}</span>
                 </span>
               </td>
               <td>
                 <div class="stepper">
-                  <button type="button" title="1 puan azalt" onclick="changeScore({{ k.id }}, -1)">−</button>
+                  <button type="button" aria-label="Puan azalt" onclick="changeScore({{ k.id }}, -1)">−</button>
                   <span data-score="{{ k.id }}">{{ k.puan }}</span>
-                  <button type="button" class="plus" title="1 puan artır" onclick="changeScore({{ k.id }}, 1)">+</button>
+                  <button type="button" aria-label="Puan artır" onclick="changeScore({{ k.id }}, 1)">+</button>
                 </div>
               </td>
               <td>
                 <div class="row-actions">
-                  <button
-                    type="button"
-                    class="btn-icon"
-                    title="Düzenle"
-                    data-word='{{ k|tojson }}'
-                    onclick="openEditModal(this)"
-                  >
+                  <button type="button" class="btn-icon" title="Düzenle" data-word='{{ k|tojson }}' onclick="openEditModal(this)">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
                     </svg>
                   </button>
-                  <form method="post" action="/sil/{{ k.id }}" onsubmit="return confirm('\"{{ k.kelime|e }}\" kelimesi silinsin mi?');" style="display:inline;">
+                  <form method="post" action="/sil/{{ k.id }}" data-confirm="{{ k.kelime }} silinsin mi?" onsubmit="return confirm(this.dataset.confirm);" style="display:inline;">
                     <button type="submit" class="btn-icon danger" title="Sil">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
@@ -291,13 +156,8 @@
             <tr>
               <td colspan="6">
                 <div class="empty-state">
-                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#475569" stroke-width="1.5">
-                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
-                    <circle cx="12" cy="10" r="2"/>
-                  </svg>
-                  <h3>Eşleşen kelime bulunamadı</h3>
-                  <p>Filtreleri temizleyebilir veya yeni bir kelime ekleyebilirsin.</p>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="openAddModal()">+ Yeni Kelime Ekle</button>
+                  <p>Kayıt bulunamadı.</p>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="openAddModal()">+ Kelime ekle</button>
                 </div>
               </td>
             </tr>
@@ -306,67 +166,65 @@
       </table>
     </div>
   </section>
+</div>
 
-  <!-- Add / Edit Word Modal -->
-  <div id="wordModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle">
-    <div class="modal">
-      <div class="modal-header">
-        <h2 id="wordModalTitle">Yeni Kelime Ekle</h2>
-        <button type="button" class="btn-icon" onclick="closeWordModal()" aria-label="Kapat">✕</button>
-      </div>
-      <form id="wordModalForm" method="post" action="/ekle">
-        <div class="modal-body">
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="mKelime">İngilizce Kelime *</label>
-              <input id="mKelime" class="input" name="kelime" placeholder="meticulous" required>
-            </div>
-            <div class="field">
-              <label for="mSeviye">Seviye *</label>
-              <select id="mSeviye" class="select" name="seviye">
-                {% for s in seviyeler %}<option value="{{ s }}" {% if s == 'B1' %}selected{% endif %}>{{ s }}</option>{% endfor %}
-              </select>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="mAnlam">Türkçe Anlam *</label>
-            <input id="mAnlam" class="input" name="anlam" placeholder="titiz, özenli" required>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="field">
-              <label for="mTur">Kelime Türü (opsiyonel)</label>
-              <input id="mTur" class="input" name="tur" placeholder="noun / verb / adjective">
-            </div>
-            <div class="field">
-              <label for="mTelaffuz">Telaffuz (opsiyonel)</label>
-              <input id="mTelaffuz" class="input" name="telaffuz" placeholder="/məˈtɪkjʊləs/">
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="mOrnek">Örnek Cümle (opsiyonel)</label>
-            <textarea id="mOrnek" class="textarea" name="ornek" placeholder="He is meticulous about details."></textarea>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" onclick="closeWordModal()">İptal</button>
-          <button type="submit" class="btn btn-primary" id="wordModalSubmit">Deftere Ekle</button>
-        </div>
-      </form>
+<!-- Add / Edit Modal -->
+<div id="wordModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wordModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="wordModalTitle">Yeni kelime</h2>
+      <button type="button" class="btn-icon" onclick="closeWordModal()" aria-label="Kapat">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
+    <form id="wordModalForm" method="post" action="/ekle">
+      <div class="modal-body">
+        <div class="grid-2">
+          <div class="field">
+            <label for="mKelime">Kelime</label>
+            <input id="mKelime" class="input" name="kelime" placeholder="meticulous" required>
+          </div>
+          <div class="field">
+            <label for="mSeviye">Seviye</label>
+            <select id="mSeviye" class="select" name="seviye">
+              {% for s in seviyeler %}<option value="{{ s }}" {% if s == 'B1' %}selected{% endif %}>{{ s }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="mAnlam">Anlam</label>
+          <input id="mAnlam" class="input" name="anlam" placeholder="titiz, özenli" required>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="mTur">Tür</label>
+            <input id="mTur" class="input" name="tur" placeholder="adjective">
+          </div>
+          <div class="field">
+            <label for="mTelaffuz">Telaffuz</label>
+            <input id="mTelaffuz" class="input" name="telaffuz" placeholder="/məˈtɪkjʊləs/">
+          </div>
+        </div>
+        <div class="field">
+          <label for="mOrnek">Örnek cümle</label>
+          <textarea id="mOrnek" class="textarea" name="ornek"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost btn-sm" onclick="closeWordModal()">İptal</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="wordModalSubmit">Kaydet</button>
+      </div>
+    </form>
   </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
 <script>
-  const OGRENME_ESIGI = {{ ogrenme_esigi }};
   const SEVIYELER = {{ seviyeler|tojson }};
 
   {% if mesaj %}
     showToast({{ mesaj|tojson }}, {{ mesaj_tur|tojson }});
-    // URL'deki mesaj parametresini temizle ki yenilemede tekrar çıkmasın
     if (window.history.replaceState) {
       const url = new URL(window.location.href);
       url.searchParams.delete("mesaj");
@@ -375,15 +233,12 @@
     }
   {% endif %}
 
-  // Modal kontrolleri
   const backdrop = document.getElementById("wordModalBackdrop");
   const modalForm = document.getElementById("wordModalForm");
   const modalTitle = document.getElementById("wordModalTitle");
-  const modalSubmit = document.getElementById("wordModalSubmit");
 
   function openAddModal() {
-    modalTitle.textContent = "Yeni Kelime Ekle";
-    modalSubmit.textContent = "Deftere Ekle";
+    modalTitle.textContent = "Yeni kelime";
     modalForm.action = "/ekle";
     document.getElementById("mKelime").value = "";
     document.getElementById("mAnlam").value = "";
@@ -392,13 +247,12 @@
     document.getElementById("mTelaffuz").value = "";
     document.getElementById("mOrnek").value = "";
     backdrop.classList.remove("hidden");
-    setTimeout(() => document.getElementById("mKelime").focus(), 40);
+    setTimeout(() => document.getElementById("mKelime").focus(), 30);
   }
 
   function openEditModal(btn) {
     const k = JSON.parse(btn.dataset.word);
-    modalTitle.textContent = `Düzenle: ${k.kelime}`;
-    modalSubmit.textContent = "Değişiklikleri Kaydet";
+    modalTitle.textContent = k.kelime;
     modalForm.action = `/duzenle/${k.id}`;
     document.getElementById("mKelime").value = k.kelime || "";
     document.getElementById("mAnlam").value = k.anlam || "";
@@ -407,7 +261,7 @@
     document.getElementById("mTelaffuz").value = k.telaffuz || "";
     document.getElementById("mOrnek").value = k.ornek || "";
     backdrop.classList.remove("hidden");
-    setTimeout(() => document.getElementById("mAnlam").focus(), 40);
+    setTimeout(() => document.getElementById("mAnlam").focus(), 30);
   }
 
   function closeWordModal() {
@@ -422,7 +276,6 @@
     if (e.key === "Escape") closeWordModal();
   });
 
-  // Canlı Puan Güncelleme (AJAX PATCH)
   async function changeScore(id, degisim) {
     try {
       const res = await fetch(`/api/kelimeler/${id}/puan`, {
@@ -443,35 +296,24 @@
       const text = document.querySelector(`[data-status-text="${id}"]`);
       if (pill && text) {
         const cls = data.durum === "Öğrenildi" ? "Ogrenildi" : (data.durum === "Çalışılıyor" ? "Calisiliyor" : "Yeni");
-        pill.className = `status-pill status-${cls}`;
+        pill.className = `status status-${cls}`;
         text.textContent = data.durum;
-        const dots = pill.querySelectorAll(".status-dot");
-        dots[0].classList.toggle("on", data.puan >= 1);
-        dots[1].classList.toggle("on", data.puan >= 2);
-        dots[2].classList.toggle("on", data.puan >= OGRENME_ESIGI);
       }
 
-      // Üst KPI kartlarını tazele
       const statRes = await fetch("/api/istatistik");
       if (statRes.ok) {
         const st = await statRes.json();
         document.getElementById("kpiToplam").textContent = st.toplam;
-        document.getElementById("kpiYeni").textContent = st.yeni;
-        document.getElementById("kpiCalisiliyor").textContent = st.calisiliyor;
         document.getElementById("kpiOgrenilen").textContent = st.ogrenilen;
-        document.getElementById("kpiYuzde").textContent = `%${st.ogrenme_yuzdesi}`;
+        document.getElementById("kpiYuzde").textContent = `(%${st.ogrenme_yuzdesi})`;
         document.getElementById("kpiProgress").style.width = `${st.ogrenme_yuzdesi}%`;
         document.getElementById("kpiToplamPuan").textContent = st.toplam_puan;
-        document.getElementById("kpiOrtalama").textContent = st.ortalama_puan;
       }
-
-      showToast(`'${data.kelime}' puanı → ${data.puan} (${data.durum})`);
     } catch {
-      showToast("Sunucuya bağlanılamadı.", "hata");
+      showToast("Bağlantı hatası.", "hata");
     }
   }
 
-  // Sözlükte Anında Ara (AJAX GET /api/tanim/{kelime})
   function escapeHtml(str) {
     const div = document.createElement("div");
     div.textContent = str ?? "";
@@ -481,7 +323,6 @@
   const lookupForm = document.getElementById("lookupForm");
   const lookupInput = document.getElementById("lookupInput");
   const lookupBtn = document.getElementById("lookupBtn");
-  const lookupBtnText = document.getElementById("lookupBtnText");
   const lookupBox = document.getElementById("lookupResultBox");
 
   lookupForm.addEventListener("submit", async (e) => {
@@ -490,20 +331,17 @@
     if (!word) return;
 
     lookupBtn.disabled = true;
-    lookupBtnText.innerHTML = '<span class="spinner"></span> Aranıyor...';
+    lookupBtn.textContent = "...";
 
     try {
       const res = await fetch(`/api/tanim/${encodeURIComponent(word)}`);
       if (!res.ok) {
-        lookupBox.innerHTML = `
-          <div class="lookup-error">
-            "${escapeHtml(word)}" sözlükte bulunamadı (veya internet bağlantısı yok). Sağ üstten <strong>Yeni Kelime</strong> ile elle ekleyebilirsin.
-          </div>`;
+        lookupBox.innerHTML = `<div class="lookup-error">"${escapeHtml(word)}" bulunamadı.</div>`;
         return;
       }
       const d = await res.json();
       const syns = (d.es_anlamlilar || []).map(
-        (s) => `<button type="button" class="syn-chip" onclick="quickLookup('${escapeHtml(s)}')">${escapeHtml(s)}</button>`
+        (s) => `<button type="button" class="syn-chip" data-syn="${escapeHtml(s)}" onclick="quickLookup(this.dataset.syn)">${escapeHtml(s)}</button>`
       ).join("");
       const opts = SEVIYELER.map(
         (s) => `<option value="${s}" ${s === "B2" ? "selected" : ""}>${s}</option>`
@@ -512,39 +350,35 @@
       lookupBox.innerHTML = `
         <div class="lookup-result">
           <div class="lookup-head">
-            <div class="lookup-word-group">
+            <div class="lookup-word-row">
               <span class="lookup-word">${escapeHtml(d.kelime)}</span>
-              ${d.tur ? `<span class="pos-tag">${escapeHtml(d.tur)}</span>` : ""}
+              ${d.tur ? `<span class="pos">${escapeHtml(d.tur)}</span>` : ""}
               ${d.telaffuz ? `<span class="ipa">${escapeHtml(d.telaffuz)}</span>` : ""}
             </div>
-            <button type="button" class="btn btn-ghost btn-sm" data-word="${escapeHtml(d.kelime)}" data-audio="${escapeHtml(d.ses_url || "")}" onclick="speakWord(this.dataset.word, this.dataset.audio)">
-              🔊 Dinle
+            <button type="button" class="btn-icon" title="Dinle" data-word="${escapeHtml(d.kelime)}" data-audio="${escapeHtml(d.ses_url || "")}" onclick="speakWord(this.dataset.word, this.dataset.audio)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              </svg>
             </button>
           </div>
-          <p style="margin:0 0 8px; color:var(--text-secondary); font-size:13.5px;">${escapeHtml(d.anlam)}</p>
-          ${d.ornek ? `<div class="lookup-example">"${escapeHtml(d.ornek)}"</div>` : ""}
-          ${syns ? `<div class="syn-list">${syns}</div>` : ""}
-          <form method="post" action="/ekle" class="lookup-save-grid">
+          <p class="lookup-def">${escapeHtml(d.anlam)}</p>
+          ${d.ornek ? `<p class="lookup-example">${escapeHtml(d.ornek)}</p>` : ""}
+          ${syns ? `<div class="syn-row">${syns}</div>` : ""}
+          <form method="post" action="/ekle" class="lookup-save">
             <input type="hidden" name="kelime" value="${escapeHtml(d.kelime)}">
             <input type="hidden" name="ornek" value="${escapeHtml(d.ornek || "")}">
             <input type="hidden" name="tur" value="${escapeHtml(d.tur || "")}">
             <input type="hidden" name="telaffuz" value="${escapeHtml(d.telaffuz || "")}">
-            <div class="field">
-              <label>Kaydedilecek Anlam (düzenleyip Türkçeye çevirebilirsin)</label>
-              <input class="input" name="anlam" value="${escapeHtml(d.anlam)}" required>
-            </div>
-            <div class="field">
-              <label>Seviye</label>
-              <select class="select" name="seviye">${opts}</select>
-            </div>
-            <button type="submit" class="btn btn-success">Deftere Kaydet</button>
+            <input class="input" name="anlam" value="${escapeHtml(d.anlam)}" placeholder="Anlam" required>
+            <select class="select" name="seviye">${opts}</select>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
           </form>
         </div>`;
     } catch {
-      lookupBox.innerHTML = `<div class="lookup-error">Bağlantı hatası oluştu. Tekrar deneyebilirsin.</div>`;
+      lookupBox.innerHTML = `<div class="lookup-error">Bağlantı hatası.</div>`;
     } finally {
       lookupBtn.disabled = false;
-      lookupBtnText.textContent = "Sözlükte Ara";
+      lookupBtn.textContent = "Ara";
     }
   });
 

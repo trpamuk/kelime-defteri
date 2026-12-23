@@ -118,6 +118,14 @@ class TestVeritabaniVeApi(unittest.TestCase):
         self.assertEqual(bulunan["adet"], 1)
         self.assertEqual(bulunan["kelimeler"][0]["kelime"], "resilient")
 
+    def test_turkce_arama_ve_eslesme(self):
+        main.api_kelime_ekle(
+            main.KelimeGirdi(kelime="reluctant", anlam="isteksiz", seviye="B1")
+        )
+        bulunan = main.api_kelimeler(arama="İsteksiz")
+        self.assertEqual(bulunan["adet"], 1)
+        self.assertEqual(bulunan["kelimeler"][0]["kelime"], "reluctant")
+
     def test_guncelle_tekrar_409_ve_yok_404(self):
         k1 = main.api_kelime_ekle(main.KelimeGirdi(kelime="alpha", anlam="alfa", seviye="A1"))
         main.api_kelime_ekle(main.KelimeGirdi(kelime="beta", anlam="beta", seviye="A1"))

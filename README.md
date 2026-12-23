@@ -119,12 +119,11 @@ CREATE TABLE kelimeler (
 
 | Metot | Yol | Açıklama |
 |---|---|---|
-| GET | `/` | Ana sayfa (`?harf=&seviye=&arama=&sirala=&onizle=`) |
+| GET | `/` | Ana sayfa (`?harf=&seviye=&arama=&sirala=`) |
 | POST | `/ekle` | Formdan yeni kelime ekleme |
 | POST | `/duzenle/{id}` | Düzenleme modalından kelime güncelleme |
 | POST | `/sil/{id}` | Kelime silme |
-| POST | `/puan/{id}` | Form tabanlı puan güncelleme |
-| GET | `/quiz` | Quiz Stüdyosu (`?mod=kart\|yazma&seviye=&adet=`) |
+| GET | `/quiz` | Quiz (`?mod=kart\|yazma&seviye=&adet=`) |
 | GET | `/disa-aktar` | CSV dosyasını `data/kelimeler.csv` olarak yazar ve indirir |
 | GET | `/api/kelimeler` | Filtreli, aramalı ve sıralı JSON listesi |
 | GET | `/api/kelimeler/{id}` | Tek kayıt (yoksa 404) |
